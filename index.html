@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>L.I.P. - Lab In Pocket</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --primary: #FF006E;
+    --secondary: #8338EC;
+    --accent: #3A86FF;
+    --success: #06FFA5;
+    --dark: #0a0a0a;
+    --dark-gray: #1a1a1a;
+    --mid-gray: #2a2a2a;
+    --light-gray: #888;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--dark);
+    color: #fff;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Splash Screen */
+  #splash {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: opacity 0.5s ease;
+  }
+  #splash.hide {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .splash-icon {
+    font-size: 80px;
+    margin-bottom: 20px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* Onboarding Modal */
+  #onboarding-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+  }
+  #onboarding-modal.show {
+    display: flex;
+  }
+  .modal-content {
+    background: var(--dark-gray);
+    border-radius: 30px;
+    padding: 40px;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+  }
+  .quiz-option {
+    padding: 15px;
+    background: var(--mid-gray);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 10px;
+  }
+  .quiz-option:hover, .quiz-option.selected {
+    background: var(--primary);
+    transform: translateY(-2px);
+  }
+  .start-btn {
+    padding: 15px 30px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border: none;
+    color: white;
+    border-radius: 30px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 20px;
+  }
+
+  /* App Container */
+  #app {
+    display: none;
+    min-height: 100vh;
+  }
+  #app.show {
+    display: block;
+  }
+
+  /* Theme Toggle */
+  .theme-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+    z-index: 100;
+  }
+  .theme-btn {
+    width: 40px;
+    height: 40px;
+    background: var(--mid-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 18px;
+    border: none;
+    color: white;
+  }
+  .theme-btn:hover {
+    background: var(--primary);
+    transform: translateY(-2px);
+  }
+
+  /* Phone Frame */
+  .phone-frame {
+    max-width: 375px;
+    margin: 20px auto;
+    background: #000;
+    border-radius: 40px;
+    padding: 10px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+  }
+  .screen {
+    background: var(--dark);
+    border-radius: 30px;
+    overflow: hidden;
+    min-height: 700px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Status & Nav Bar */
+  .status-bar {
+    background: var(--dark-gray);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--light-gray);
+  }
+  .nav-bar {
+    background: var(--dark-gray);
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #333;
+  }
+  .nav-logo {
+    font-size: 24px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    background: var(--mid-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    color: white;
+    font-size: 16px;
+  }
+  .icon-btn:hover {
+    background: #3a3a3a;
+  }
+
+  /* Views */
+  .view {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .view.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Home View */
+  .capture-buttons {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .capture-btn {
+    background: linear-gradient(135deg, var(--dark-gray), var(--mid-gray));
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 30px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .capture-btn:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+  .capture-btn.hum {
+    background: linear-gradient(135deg, rgba(255, 0, 110, 0.1), rgba(131, 56, 236, 0.1));
+  }
+  .capture-btn.tap {
+    background: linear-gradient(135deg, rgba(131, 56, 236, 0.1), rgba(58, 134, 255, 0.1));
+  }
+  .capture-btn.text {
+    background: linear-gradient(135deg, rgba(58, 134, 255, 0.1), rgba(6, 255, 165, 0.1));
+  }
+  .capture-icon {
+    font-size: 36px;
+    margin-bottom: 15px;
+  }
+  .capture-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .capture-desc {
+    font-size: 14px;
+    color: var(--light-gray);
+  }
+  .preset-indicator {
+    background: var(--accent);
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    margin-left: 10px;
+    display: inline-block;
+  }
+
+  /* Recording View */
+  .recording-container {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .recording-status {
+    font-size: 48px;
+    margin-bottom: 20px;
+  }
+  .waveform {
+    height: 120px;
+    background: var(--dark-gray);
+    border-radius: 12px;
+    margin-bottom: 30px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px;
+    width: 100%;
+  }
+  .waveform-bar {
+    width: 4px;
+    background: linear-gradient(to top, var(--primary), var(--secondary));
+    border-radius: 2px;
+    height: 20%;
+    transition: height 0.1s;
+  }
+  /* Animate waveform if active */
+  .waveform.active .waveform-bar {
+    animation: wave 0.5s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%, 100% { height: 20%; }
+    50% { height: 80%; }
+  }
+
+  /* Control Buttons */
+  .control-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+  .control-btn {
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    color: white;
+    transition: all 0.3s;
+    font-size: 14px;
+  }
+  .control-btn.stop {
+    background: var(--primary);
+  }
+  .control-btn.keep {
+    background: var(--success);
+    color: #000;
+  }
+  .control-btn.retry {
+    background: var(--mid-gray);
+  }
+  .control-btn.play {
+    background: #4CAF50;
+  }
+  .control-btn.download {
+    background: #2196F3;
+  }
+  .control-btn:hover {
+    transform: scale(1.05);
+  }
+
+  /* Timeline & Tracks */
+  .timeline {
+    padding: 20px;
+  }
+  .timeline-sections {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+  }
+  .timeline-section {
+    padding: 8px 16px;
+    background: var(--mid-gray);
+    border-radius: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .timeline-section:hover {
+    background: var(--primary);
+  }
+  .tracks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .track {
+    background: var(--dark-gray);
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .track-name {
+    font-size: 14px;
+    width: 60px;
+    color: var(--light-gray);
+  }
+  .track-clips {
+    flex: 1;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .clip {
+    height: 40px;
+    background: linear-gradient(135deg, rgba(255, 0, 110, 0.2), rgba(131, 56, 236, 0.2));
+    border-radius: 6px;
+    flex: 1 1 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #aaa;
+    cursor: pointer;
+  }
+  .clip:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Mix View */
+  .stem-controls {
+    padding: 20px;
+  }
+  .stem-item {
+    background: var(--dark-gray);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+  }
+  .stem-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  .stem-buttons {
+    display: flex;
+    gap: 10px;
+  }
+  .stem-btn {
+    padding: 5px 12px;
+    background: var(--mid-gray);
+    border: none;
+    color: white;
+    border-radius: 15px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .stem-btn:hover {
+    background: #3a3a3a;
+  }
+  .volume-slider {
+    width: 100%;
+    height: 6px;
+    background: var(--mid-gray);
+    border-radius: 3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .volume-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    border-radius: 3px;
+    width: 60%;
+  }
+
+  /* Canvas Visualizer */
+  #visualizer {
+    width: 100%;
+    height: 150px;
+    background: #222;
+    border-radius: 8px;
+    margin: 20px 0;
+  }
+
+  /* Survey Button */
+  .survey-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    box-shadow: 0 5px 15px rgba(255, 0, 110, 0.4);
+  }
+</style>
+</head>
+<body>
+<!-- Splash Screen -->
+<div id="splash">
+  <div class="splash-icon">🎤✨</div>
+  <div style="font-size: 24px;">Igniting Your First Spark...</div>
+</div>
+
+<!-- Onboarding Modal -->
+<div id="onboarding-modal">
+  <div class="modal-content">
+    <div style="font-size: 20px; margin-bottom: 20px;">What's your go-to genre?</div>
+    <div class="quiz-option" onclick="selectGenre('lo-fi')">Lo-fi</div>
+    <div class="quiz-option" onclick="selectGenre('trap')">Trap</div>
+    <div class="quiz-option" onclick="selectGenre('cinematic')">Cinematic</div>
+    <div class="quiz-option" onclick="selectGenre('clean')">Clean</div>
+    <button class="start-btn" onclick="startApp()">Start Creating</button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <!-- Theme Toggle -->
+  <div class="theme-toggle">
+    <button class="theme-btn" onclick="setTheme('default')">🌙</button>
+    <button class="theme-btn" onclick="setTheme('euphoric')">🎉</button>
+    <button class="theme-btn" onclick="setTheme('noir')">🌑</button>
+  </div>
+
+  <!-- Phone Frame -->
+  <div class="phone-frame">
+    <div class="screen">
+      <div class="status-bar">
+        <span>9:41</span>
+        <span>100%</span>
+      </div>
+      <div class="nav-bar">
+        <button class="icon-btn" onclick="showView('home')">←</button>
+        <div class="nav-logo">L.I.P.</div>
+        <button class="icon-btn">⚙️</button>
+      </div>
+
+      <!-- Views -->
+      <!-- Home View -->
+      <div id="home-view" class="view active">
+        <div class="capture-buttons">
+          <div class="capture-btn hum" onclick="showView('capture')">
+            <div class="capture-icon">🎤</div>
+            <div class="capture-title">HUM / SING</div>
+            <div class="capture-desc">Turn my voice into an instrument</div>
+          </div>
+          <div class="capture-btn tap" onclick="showView('capture')">
+            <div class="capture-icon">🥁</div>
+            <div class="capture-title">TAP / BEAT</div>
+            <div class="capture-desc">Build a beat from my rhythm</div>
+          </div>
+          <div class="capture-btn text" onclick="showView('capture')">
+            <div class="capture-icon">✍️</div>
+            <div class="capture-title">DESCRIBE A VIBE</div>
+            <div class="capture-desc">Text to song / beat<span class="preset-indicator" id="genre-indicator"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Capture View -->
+      <div id="capture-view" class="view">
+        <div class="recording-container">
+          <div class="recording-status" id="recording-status">🎤</div>
+          <div style="font-size: 24px; color: var(--light-gray); margin-bottom: 20px;">Ready to record</div>
+
+          <!-- Canvas visualizer -->
+          <canvas id="visualizer"></canvas>
+
+          <div class="control-buttons">
+            <button class="control-btn stop" id="record-btn" onclick="toggleRecording()">START</button>
+            <button class="control-btn keep" onclick="showView('arrange')">KEEP</button>
+            <button class="control-btn retry" onclick="resetRecording()">RETRY</button>
+            <button class="control-btn play" onclick="playAudio()">▶️ Play</button>
+            <button class="control-btn download" onclick="exportAudio()">⬇️ Download</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrange View -->
+      <div id="arrange-view" class="view">
+        <div class="timeline">
+          <div class="timeline-sections">
+            <div class="timeline-section">Intro</div>
+            <div class="timeline-section">Verse</div>
+            <div class="timeline-section">Chorus</div>
+            <div class="timeline-section">Bridge</div>
+          </div>
+          <div class="tracks">
+            <div class="track">
+              <div class="track-name">Vocals</div>
+              <div class="track-clips">
+                <div class="clip">Clip 1</div>
+                <div class="clip">Clip 2</div>
+              </div>
+            </div>
+            <div class="track">
+              <div class="track-name">Drums</div>
+              <div class="track-clips">
+                <div class="clip">Beat 1</div>
+              </div>
+            </div>
+            <div class="track">
+              <div class="track-name">Bass</div>
+              <div class="track-clips">
+                <div class="clip">Bass Line</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align: center; margin-top: 30px;">
+            <button class="control-btn keep" onclick="showView('mix')">Mix & Master</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mix View -->
+      <div id="mix-view" class="view">
+        <div class="stem-controls">
+          <div class="stem-item">
+            <div class="stem-header">
+              <div style="font-weight: 600;">Vocals</div>
+              <div class="stem-buttons">
+                <button class="stem-btn" onclick="muteTrack('vocals')">Mute</button>
+                <button class="stem-btn" onclick="soloTrack('vocals')">Solo</button>
+              </div>
+            </div>
+            <div class="volume-slider">
+              <div class="volume-fill" id="vol-vocals"></div>
+            </div>
+          </div>
+          <div class="stem-item">
+            <div class="stem-header">
+              <div style="font-weight: 600;">Drums</div>
+              <div class="stem-buttons">
+                <button class="stem-btn" onclick="muteTrack('drums')">Mute</button>
+                <button class="stem-btn" onclick="soloTrack('drums')">Solo</button>
+              </div>
+            </div>
+            <div class="volume-slider">
+              <div class="volume-fill" id="vol-drums" style="width:70%;"></div>
+            </div>
+          </div>
+          <div class="stem-item">
+            <div class="stem-header">
+              <div style="font-weight: 600;">Bass</div>
+              <div class="stem-buttons">
+                <button class="stem-btn" onclick="muteTrack('bass')">Mute</button>
+                <button class="stem-btn" onclick="soloTrack('bass')">Solo</button>
+              </div>
+            </div>
+            <div class="volume-slider">
+              <div class="volume-fill" id="vol-bass" style="width:50%;"></div>
+            </div>
+          </div>
+          <div style="text-align: center; margin-top: 30px;">
+            <button class="control-btn stop" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">One-Tap Polish ✨</button>
+            <button class="control-btn keep" style="margin-top: 10px;">Export to TikTok</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Survey Button -->
+  <button class="survey-btn" onclick="alert('Thanks for your feedback!')">📝</button>
+</div>
+
+<script>
+  // State variables
+  let selectedGenre = '';
+  let isRecording = false;
+  let mediaRecorder = null;
+  let audioStream = null;
+  let chunks = [];
+  let audioBlob = null;
+  let audioUrl = null;
+  let audio = new Audio();
+  let audioContext = null;
+  let analyser = null;
+  let source = null;
+  let dataArray = null;
+  let visualizationActive = false;
+  let playAudioContext = null;
+  let playAnalyser = null;
+  let playSource = null;
+
+  // Canvas visualizer setup
+  const canvas = document.getElementById('visualizer');
+  const ctx = canvas.getContext('2d');
+  let animationId = null;
+
+  // Resize canvas
+  function resizeCanvas() {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Splash screen
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+    setTimeout(() => {
+      document.getElementById('splash').style.display = 'none';
+      document.getElementById('onboarding-modal').classList.add('show');
+    }, 500);
+  }, 3000);
+
+  // Genre selection
+  function selectGenre(genre) {
+    selectedGenre = genre;
+    document.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('selected'));
+    event.target.classList.add('selected');
+  }
+
+  // Start app
+  function startApp() {
+    document.getElementById('onboarding-modal').classList.remove('show');
+    document.getElementById('app').classList.add('show');
+    if (selectedGenre) {
+      document.getElementById('genre-indicator').textContent = `Your ${selectedGenre} Habit`;
+    }
+  }
+
+  // View navigation
+  function showView(viewName) {
+    document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+    document.getElementById(`${viewName}-view`).classList.add('active');
+  }
+
+  // Theme switching
+  function setTheme(theme) {
+    document.body.className = theme;
+  }
+
+  // Start real-time visualization during recording
+  function startVisualization() {
+    if (animationId) cancelAnimationFrame(animationId);
+
+    analyser.fftSize = 256;
+    const bufferLength = analyser.frequencyBinCount;
+    dataArray = new Uint8Array(bufferLength);
+
+    function draw() {
+      if (!visualizationActive) return;
+
+      animationId = requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(dataArray);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const barWidth = (canvas.width / bufferLength) * 2.5;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        const barHeight = (dataArray[i] / 255) * canvas.height;
+        const hue = i / bufferLength * 360;
+        ctx.fillStyle = `hsl(${hue}, 100%, 60%)`;
+        ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+        x += barWidth + 1;
+      }
+    }
+
+    visualizationActive = true;
+    draw();
+  }
+
+  // Stop visualization
+  function stopVisualization() {
+    visualizationActive = false;
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // Toggle recording with real audio
+  async function toggleRecording() {
+    const btn = document.getElementById('record-btn');
+    if (!isRecording) {
+      // Start recording
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(audioStream);
+          chunks = [];
+
+          mediaRecorder.ondataavailable = e => {
+            chunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = finalizeRecording;
+
+          // Setup audio context for visualizer
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          analyser = audioContext.createAnalyser();
+          source = audioContext.createMediaStreamSource(audioStream);
+          source.connect(analyser);
+
+          mediaRecorder.start();
+          isRecording = true;
+          btn.textContent = 'STOP';
+          document.getElementById('recording-status').textContent = '●●●';
+
+          // Start visualization
+          startVisualization();
+
+        } catch (err) {
+          alert('Microphone access denied or not available.');
+          console.error('Error accessing microphone:', err);
+        }
+      } else {
+        alert('MediaRecorder not supported in this browser.');
+      }
+    } else {
+      // Stop recording
+      mediaRecorder.stop();
+      audioStream.getTracks().forEach(track => track.stop());
+      isRecording = false;
+      btn.textContent = 'START';
+      document.getElementById('recording-status').textContent = '🎤';
+
+      // Stop visualization
+      stopVisualization();
+    }
+  }
+
+  // Finalize recording
+  function finalizeRecording() {
+    audioBlob = new Blob(chunks, { type: 'audio/webm;codecs=opus' });
+    audioUrl = URL.createObjectURL(audioBlob);
+    audio.src = audioUrl;
+    alert('Recording completed! You can listen or download.');
+  }
+
+  // Play recorded audio
+  function playAudio() {
+    if (audioUrl) {
+      if (audio.paused) {
+        if (!playAudioContext) {
+          // Create a new audio context for playback
+          playAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+          playAnalyser = playAudioContext.createAnalyser();
+          playSource = playAudioContext.createMediaElementSource(audio);
+
+          // Connect the nodes
+          playSource.connect(playAnalyser);
+          playAnalyser.connect(playAudioContext.destination);
+
+          playAnalyser.fftSize = 256;
+        }
+
+        const bufferLength = playAnalyser.frequencyBinCount;
+        const playDataArray = new Uint8Array(bufferLength);
+
+        function drawPlayback() {
+          if (audio.paused || audio.ended) {
+            if (animationId) cancelAnimationFrame(animationId);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+          }
+
+          animationId = requestAnimationFrame(drawPlayback);
+          playAnalyser.getByteFrequencyData(playDataArray);
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          const barWidth = (canvas.width / bufferLength) * 2.5;
+          let x = 0;
+
+          for (let i = 0; i < bufferLength; i++) {
+            const barHeight = (playDataArray[i] / 255) * canvas.height;
+            ctx.fillStyle = `hsl(${i / bufferLength * 360}, 100%, 60%)`;
+            ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+            x += barWidth + 1;
+          }
+        }
+
+        audio.play();
+        drawPlayback();
+      } else {
+        audio.pause();
+      }
+    } else {
+      alert('No recording available.');
+    }
+  }
+
+  // Export/download recording
+  function exportAudio() {
+    if (audioBlob) {
+      const a = document.createElement('a');
+      a.href = audioUrl;
+      a.download = `recording-${new Date().toISOString().replace(/:/g, '-')}.webm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } else {
+      alert('No recording to export.');
+    }
+  }
+
+  // Reset recording
+  function resetRecording() {
+    if (isRecording) {
+      mediaRecorder.stop();
+      audioStream.getTracks().forEach(track => track.stop());
+      isRecording = false;
+      document.getElementById('record-btn').textContent = 'START';
+      document.getElementById('recording-status').textContent = '🎤';
+    }
+
+    chunks = [];
+    audioBlob = null;
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+      audioUrl = null;
+    }
+    audio.src = '';
+
+    stopVisualization();
+  }
+
+  // Mute/Solo functions (dummy)
+  function muteTrack(track) {
+    alert(`Mute ${track} (demo)`);
+  }
+  function soloTrack(track) {
+    alert(`Solo ${track} (demo)`);
+  }
+</script>
+</body>
+</html>
